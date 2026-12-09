@@ -7,20 +7,19 @@
   },
   "item": [
     {
-      "name": "Login Admin",
+      "name": "Cenario Negativo 2",
       "event": [
         {
           "listen": "test",
           "script": {
             "exec": [
-              "pm.test(\"Status code deve ser 200\", function () {",
-              "  pm.response.to.have.status(200);",
+              "pm.test(\"Status code deve ser 404\", function () {",
+              "  pm.response.to.have.status(404);",
               "});",
               "",
-              "pm.test(\"Deve retornar token de autenticação\", function () {",
+              "pm.test(\"Deve informar que o livro não foi encontrado\", function () {",
               "  const jsonData = pm.response.json();",
-              "  pm.expect(jsonData).to.have.property(\"token\");",
-              "  pm.environment.set(\"token\", jsonData.token);",
+              "  pm.expect(jsonData).to.exist;",
               "});"
             ],
             "type": "text/javascript"
@@ -28,50 +27,40 @@
         }
       ],
       "request": {
-        "method": "POST",
+        "method": "GET",
         "header": [
           {
-            "key": "Content-Type",
-            "value": "application/json"
+            "key": "Authorization",
+            "value": "{{token}}"
           }
         ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"email\": \"admin@email.com\",\n  \"password\": \"senha123\"\n}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        },
         "url": {
-          "raw": "{{base url}}auth/login",
+          "raw": "{{base url}}api/books/999999",
           "host": [
-            "{{base url}}auth"
+            "{{base url}}api"
           ],
           "path": [
-            "login"
+            "books",
+            "999999"
           ]
         }
       },
       "response": []
     },
     {
-      "name": "Cadastrar Livro",
+      "name": "Cenario Negativo 1",
       "event": [
         {
           "listen": "test",
           "script": {
             "exec": [
-              "pm.test(\"Status code deve ser 201\", function () {",
-              "  pm.response.to.have.status(201);",
+              "pm.test(\"Status code deve ser 400\", function () {",
+              "  pm.response.to.have.status(400);",
               "});",
               "",
-              "pm.test(\"Deve salvar o ID do livro criado\", function () {",
+              "pm.test(\"Deve retornar mensagem de erro de validação\", function () {",
               "  const jsonData = pm.response.json();",
-              "  const bookId = jsonData.id || jsonData._id || (jsonData.data && jsonData.data.id);",
-              "  pm.expect(bookId).to.exist;",
-              "  pm.environment.set(\"bookId\", bookId);",
+              "  pm.expect(jsonData).to.exist;",
               "});"
             ],
             "type": "text/javascript"
@@ -79,16 +68,61 @@
         }
       ],
       "request": {
-        "auth": {
-          "type": "bearer",
-          "bearer": [
-            {
-              "key": "token",
-              "value": "{{token}}",
-              "type": "string"
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "{{token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
             }
-          ]
+          }
         },
+        "url": {
+          "raw": "{{base url}}api/books",
+          "host": [
+            "{{base url}}api"
+          ],
+          "path": [
+            "books"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Login Admin",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code é 200\", function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"Retorna token\", function () {",
+              "  const jsonData = pm.response.json();",
+              "  const token = jsonData.token || (jsonData.data && jsonData.data.token);",
+              "  pm.expect(token).to.exist;",
+              "  pm.environment.set(\"token\", token);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
         "method": "POST",
         "header": [
           {
@@ -98,7 +132,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"title\": \"Qualidade de Software na Prática\",\n  \"author\": \"Equipe EBAC\",\n  \"year\": 2026,\n  \"genre\": \"Tecnologia\"\n}",
+          "raw": "{\n  \"email\": \"admin@biblioteca.com\",\n  \"password\": \"admin123\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -106,9 +140,12 @@
           }
         },
         "url": {
-          "raw": "{{base url}}books",
+          "raw": "{{base url}}api/login",
           "host": [
-            "{{base url}}books"
+            "{{base url}}api"
+          ],
+          "path": [
+            "login"
           ]
         }
       },
@@ -125,7 +162,7 @@
               "  pm.response.to.have.status(200);",
               "});",
               "",
-              "pm.test(\"Resposta deve conter lista de livros\", function () {",
+              "pm.test(\"Deve retornar a lista de livros\", function () {",
               "  const jsonData = pm.response.json();",
               "  pm.expect(jsonData).to.exist;",
               "});"
@@ -135,22 +172,75 @@
         }
       ],
       "request": {
-        "auth": {
-          "type": "bearer",
-          "bearer": [
-            {
-              "key": "token",
-              "value": "{{token}}",
-              "type": "string"
-            }
-          ]
-        },
         "method": "GET",
-        "header": [],
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "{{token}}"
+          }
+        ],
         "url": {
-          "raw": "{{base url}}books",
+          "raw": "{{base url}}api/books",
           "host": [
-            "{{base url}}books"
+            "{{base url}}api"
+          ],
+          "path": [
+            "books"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Cadastrar Livro",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code deve ser 201\", function () {",
+              "  pm.response.to.have.status(201);",
+              "});",
+              "",
+              "pm.test(\"Deve cadastrar o livro e retornar seu ID\", function () {",
+              "  const jsonData = pm.response.json();",
+              "  const bookId = jsonData.id || jsonData._id || (jsonData.data && jsonData.data.id);",
+              "  pm.expect(bookId).to.exist;",
+              "  pm.environment.set(\"bookId\", bookId);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "{{token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Clean Code\",\n  \"author\": \"Robert C. Martin\",\n  \"description\": \"Manual de boas práticas para desenvolvimento ágil de software\",\n  \"category\": \"Tecnologia\",\n  \"isbn\": \"978-0132350884\",\n  \"editor\": \"Prentice Hall\",\n  \"language\": \"Inglês\",\n  \"publication_year\": 2008,\n  \"pages\": 464,\n  \"format\": \"Físico\",\n  \"total_copies\": 5,\n  \"available_copies\": 5\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base url}}api/books",
+          "host": [
+            "{{base url}}api"
+          ],
+          "path": [
+            "books"
           ]
         }
       },
@@ -167,9 +257,10 @@
               "  pm.response.to.have.status(200);",
               "});",
               "",
-              "pm.test(\"Deve retornar os dados do livro consultado\", function () {",
+              "pm.test(\"Deve retornar o livro correto pelo ID\", function () {",
               "  const jsonData = pm.response.json();",
-              "  pm.expect(jsonData).to.be.an(\"object\");",
+              "  const livro = jsonData.data || jsonData;",
+              "  pm.expect(livro.title).to.eql(\"Clean Code\");",
               "});"
             ],
             "type": "text/javascript"
@@ -177,24 +268,20 @@
         }
       ],
       "request": {
-        "auth": {
-          "type": "bearer",
-          "bearer": [
-            {
-              "key": "token",
-              "value": "{{token}}",
-              "type": "string"
-            }
-          ]
-        },
         "method": "GET",
-        "header": [],
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "{{token}}"
+          }
+        ],
         "url": {
-          "raw": "{{base url}}books/{{bookId}}",
+          "raw": "{{base url}}api/books/{{bookId}}",
           "host": [
-            "{{base url}}books"
+            "{{base url}}api"
           ],
           "path": [
+            "books",
             "{{bookId}}"
           ]
         }
@@ -212,7 +299,7 @@
               "  pm.response.to.have.status(200);",
               "});",
               "",
-              "pm.test(\"Deve atualizar os dados do livro\", function () {",
+              "pm.test(\"Deve confirmar atualização do livro\", function () {",
               "  const jsonData = pm.response.json();",
               "  pm.expect(jsonData).to.exist;",
               "});"
@@ -222,18 +309,12 @@
         }
       ],
       "request": {
-        "auth": {
-          "type": "bearer",
-          "bearer": [
-            {
-              "key": "token",
-              "value": "{{token}}",
-              "type": "string"
-            }
-          ]
-        },
         "method": "PUT",
         "header": [
+          {
+            "key": "Authorization",
+            "value": "{{token}}"
+          },
           {
             "key": "Content-Type",
             "value": "application/json"
@@ -241,7 +322,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"title\": \"Qualidade de Software na Prática - 2ª Edição\",\n  \"author\": \"Equipe EBAC\",\n  \"year\": 2026,\n  \"genre\": \"Engenharia de Software\"\n}",
+          "raw": "{\n  \"title\": \"Clean Code - Edição Atualizada\",\n  \"author\": \"Robert C. Martin\",\n  \"description\": \"Manual de boas práticas para desenvolvimento ágil de software\",\n  \"category\": \"Tecnologia\",\n  \"isbn\": \"978-0132350884\",\n  \"editor\": \"Prentice Hall\",\n  \"language\": \"Inglês\",\n  \"publication_year\": 2008,\n  \"pages\": 464,\n  \"format\": \"Físico\",\n  \"total_copies\": 8,\n  \"available_copies\": 8\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -249,11 +330,12 @@
           }
         },
         "url": {
-          "raw": "{{base url}}books/{{bookId}}",
+          "raw": "{{base url}}api/books/{{bookId}}",
           "host": [
-            "{{base url}}books"
+            "{{base url}}api"
           ],
           "path": [
+            "books",
             "{{bookId}}"
           ]
         }
@@ -273,51 +355,6 @@
               "",
               "pm.test(\"Deve confirmar a exclusão do livro\", function () {",
               "  const jsonData = pm.response.json();",
-              "  pm.expect(jsonData).to.have.property(\"message\");",
-              "});"
-            ],
-            "type": "text/javascript"
-          }
-        }
-      ],
-      "request": {
-        "auth": {
-          "type": "bearer",
-          "bearer": [
-            {
-              "key": "token",
-              "value": "{{token}}",
-              "type": "string"
-            }
-          ]
-        },
-        "method": "DELETE",
-        "header": [],
-        "url": {
-          "raw": "{{base url}}books/{{bookId}}",
-          "host": [
-            "{{base url}}books"
-          ],
-          "path": [
-            "{{bookId}}"
-          ]
-        }
-      },
-      "response": []
-    },
-    {
-      "name": "Cenario Negativo 1",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test(\"Status code deve ser 400 para payload inválido\", function () {",
-              "  pm.response.to.have.status(400);",
-              "});",
-              "",
-              "pm.test(\"Deve retornar mensagem de erro de validação\", function () {",
-              "  const jsonData = pm.response.json();",
               "  pm.expect(jsonData).to.exist;",
               "});"
             ],
@@ -326,81 +363,21 @@
         }
       ],
       "request": {
-        "auth": {
-          "type": "bearer",
-          "bearer": [
-            {
-              "key": "token",
-              "value": "{{token}}",
-              "type": "string"
-            }
-          ]
-        },
-        "method": "POST",
+        "method": "DELETE",
         "header": [
           {
-            "key": "Content-Type",
-            "value": "application/json"
+            "key": "Authorization",
+            "value": "{{token}}"
           }
         ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"title\": \"\"\n}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        },
         "url": {
-          "raw": "{{base url}}books",
+          "raw": "{{base url}}api/books/{{bookId}}",
           "host": [
-            "{{base url}}books"
-          ]
-        }
-      },
-      "response": []
-    },
-    {
-      "name": "Cenario Negativo 2",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test(\"Status code deve ser 404 para recurso inexistente\", function () {",
-              "  pm.response.to.have.status(404);",
-              "});",
-              "",
-              "pm.test(\"Deve informar que o registro não foi encontrado\", function () {",
-              "  const jsonData = pm.response.json();",
-              "  pm.expect(jsonData).to.exist;",
-              "});"
-            ],
-            "type": "text/javascript"
-          }
-        }
-      ],
-      "request": {
-        "auth": {
-          "type": "bearer",
-          "bearer": [
-            {
-              "key": "token",
-              "value": "{{token}}",
-              "type": "string"
-            }
-          ]
-        },
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{base url}}books/id-inexistente-999999",
-          "host": [
-            "{{base url}}books"
+            "{{base url}}api"
           ],
           "path": [
-            "id-inexistente-999999"
+            "books",
+            "{{bookId}}"
           ]
         }
       },
